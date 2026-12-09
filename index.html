@@ -63,3 +63,186 @@
       </form>
     </div>
   </header>
+
+   <main id="main">
+    <!-- ===================== HERO (full-width backdrop, like a streaming home page) ===================== -->
+    <section class="hero" id="top" aria-label="Featured show">
+      <div class="hero-bg" id="heroBg"></div>
+
+      <div class="hero-content wrap">
+        <div id="heroStatus" class="status-box" role="status" aria-live="polite"></div>
+
+        <!-- Shown when nothing is selected and My List is empty -->
+        <div id="heroWelcome">
+          <p class="kicker">Now planning</p>
+          <h1 class="hero-title">Your next <span>binge</span>, sorted.</h1>
+          <p class="hero-summary">
+            TeleMovia is for students and busy viewers who want to start a show over the holidays.
+            Search a title, pick the right match, then see how many hours each season takes and when you'll finish.
+          </p>
+          <form class="search-form hero-search js-search-form" role="search" novalidate>
+            <label for="heroSearchInput" class="visually-hidden">Search TV shows by title</label>
+            <div class="search-row">
+              <input class="form-control" type="search" id="heroSearchInput" placeholder="Search a show title..."
+                     autocomplete="off" maxlength="80">
+              <button class="btn btn-gold js-search-button" type="submit">Search</button>
+            </div>
+          </form>
+        </div>
+
+
+        <!-- Shown for the selected show or a show from My List -->
+        <div id="heroShow" hidden>
+          <p class="kicker" id="heroKicker"></p>
+          <h1 class="hero-title" id="heroTitle" tabindex="-1"></h1>
+          <p class="hero-meta" id="heroMeta"></p>
+          <p class="hero-summary" id="heroSummary"></p>
+          <div class="hero-actions">
+            <button type="button" class="btn-play" id="heroPlan">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+              <span id="heroPlanText">Plan binge</span>
+            </button>
+            <div class="action-group">
+              <button type="button" class="action-btn" id="heroAdd" aria-pressed="false" aria-label="Add to My List">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <span class="action-divider" aria-hidden="true"></span>
+              <a class="action-btn" id="heroInfo" href="#" target="_blank" rel="noopener" aria-label="View on TVmaze">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Carousel dots: one per featured show -->
+      <div class="hero-dots" id="heroDots" aria-label="Featured shows"></div>
+    </section>
+
+        <!-- ===================== BROWSE TILES (quick searches) ===================== -->
+    <section class="row-section wrap" aria-labelledby="browseTitle">
+      <div class="row-head">
+        <h2 class="row-title" id="browseTitle">Browse fan favourites</h2>
+      </div>
+      <ul class="tile-row list-unstyled">
+        <li><button type="button" class="tile" data-query="Breaking Bad" style="--tile:#2f6b3a"><span class="tile-face">BB</span><span class="tile-label">Breaking Bad</span></button></li>
+        <li><button type="button" class="tile" data-query="Stranger Things" style="--tile:#b3001b"><span class="tile-face">ST</span><span class="tile-label">Stranger Things</span></button></li>
+        <li><button type="button" class="tile" data-query="Friends" style="--tile:#7a3fa0"><span class="tile-face">FR</span><span class="tile-label">Friends</span></button></li>
+        <li><button type="button" class="tile" data-query="Squid Game" style="--tile:#d6336c"><span class="tile-face">SG</span><span class="tile-label">Squid Game</span></button></li>
+        <li><button type="button" class="tile" data-query="The Office" style="--tile:#1f5f99"><span class="tile-face">TO</span><span class="tile-label">The Office</span></button></li>
+        <li><button type="button" class="tile" data-query="Wednesday" style="--tile:#222"><span class="tile-face">WE</span><span class="tile-label">Wednesday</span></button></li>
+        <li><button type="button" class="tile" data-query="The Boys" style="--tile:#c9a400"><span class="tile-face">TB</span><span class="tile-label">The Boys</span></button></li>
+        <li><button type="button" class="tile" data-query="Grey's Anatomy" style="--tile:#0f7c7c"><span class="tile-face">GA</span><span class="tile-label">Grey's Anatomy</span></button></li>
+      </ul>
+    </section>
+
+    <!-- ===================== SEARCH RESULTS ROW ===================== -->
+    <section class="row-section wrap" id="results-section" aria-labelledby="resultsTitle">
+      <div class="row-head">
+        <h2 class="row-title" id="resultsTitle">Search results</h2>
+        <p class="row-sub" id="resultsSummary">Search for a show to see matching titles.</p>
+        <div class="row-arrows">
+          <button type="button" class="arrow" data-scroll="resultsRow" data-dir="-1" aria-label="Scroll results left">&#8249;</button>
+          <button type="button" class="arrow" data-scroll="resultsRow" data-dir="1" aria-label="Scroll results right">&#8250;</button>
+        </div>
+      </div>
+      <!-- Loading / empty / error messages for the search -->
+      <div id="searchStatus" class="status-box" role="status" aria-live="polite"></div>
+      <ul class="poster-row list-unstyled" id="resultsRow"></ul>
+    </section>
+
+    <!-- ===================== PLANNER, EPISODES, CAST (hidden until a show is selected) ===================== -->
+    <section class="wrap" id="details-section" aria-label="Show planner" hidden>
+      <!-- BINGE PLANNER (chosen feature) -->
+      <section class="panel" aria-labelledby="plannerTitle">
+        <h2 id="plannerTitle" class="row-title">Binge planner</h2>
+        <form class="planner-form" id="plannerForm">
+          <div>
+            <label for="seasonSelect" class="form-label">Season</label>
+            <select id="seasonSelect" class="form-select"></select>
+          </div>
+          <div>
+            <label for="hoursInput" class="form-label">Hours I can watch per day</label>
+            <input type="number" id="hoursInput" class="form-control" min="0.5" max="16" step="0.5" value="2"
+                   aria-describedby="hoursHelp">
+            <div id="hoursHelp" class="form-text">Between 0.5 and 16 hours.</div>
+          </div>
+        </form>
+
+        <!-- Totals calculated from the episode data -->
+        <dl class="stats" aria-live="polite">
+          <div class="stat"><dt>Episodes</dt><dd id="statEpisodes">-</dd></div>
+          <div class="stat"><dt>Total runtime</dt><dd id="statRuntime">-</dd></div>
+          <div class="stat"><dt>Days to finish</dt><dd id="statDays">-</dd></div>
+          <div class="stat"><dt>Finish by</dt><dd id="statFinish">-</dd></div>
+        </dl>
+        <p class="small-note" id="runtimeNote"></p>
+
+        <!-- Canvas chart: hours of viewing in each season, with a text equivalent underneath -->
+        <figure class="chart-figure">
+          <figcaption id="chartCaption" class="chart-caption">Hours of viewing per season</figcaption>
+          <div class="chart-wrap">
+            <canvas id="seasonChart" role="img" aria-labelledby="chartCaption" aria-describedby="chartText">
+              Your browser cannot draw the chart. The same figures are listed below.
+            </canvas>
+          </div>
+          <ul id="chartText" class="chart-text"></ul>
+        </figure>
+      </section>
+
+      <!-- EPISODES -->
+      <section class="panel" aria-labelledby="episodesTitle">
+        <h2 id="episodesTitle" class="row-title">Episodes</h2>
+        <ol class="episode-list list-unstyled" id="episodeList"></ol>
+      </section>
+
+      <!-- CAST -->
+      <section class="row-section" aria-labelledby="castTitle">
+        <div class="row-head">
+          <h2 id="castTitle" class="row-title">Main cast</h2>
+          <div class="row-arrows">
+            <button type="button" class="arrow" data-scroll="castRow" data-dir="-1" aria-label="Scroll cast left">&#8249;</button>
+            <button type="button" class="arrow" data-scroll="castRow" data-dir="1" aria-label="Scroll cast right">&#8250;</button>
+          </div>
+        </div>
+        <ul class="cast-row list-unstyled" id="castRow"></ul>
+      </section>
+    </section>
+
+    <!-- ===================== MY LIST ROW (saved in the browser) ===================== -->
+    <section class="row-section wrap" id="watchlist-section" aria-labelledby="watchlistTitle">
+      <div class="row-head">
+        <h2 class="row-title" id="watchlistTitle">My List</h2>
+        <p class="row-sub">Saved on this device. Select a show to plan it again.</p>
+        <div class="row-arrows">
+          <button type="button" class="arrow" data-scroll="watchlistRow" data-dir="-1" aria-label="Scroll My List left">&#8249;</button>
+          <button type="button" class="arrow" data-scroll="watchlistRow" data-dir="1" aria-label="Scroll My List right">&#8250;</button>
+        </div>
+      </div>
+      <p id="watchlistEmpty" class="empty-note">Your list is empty. Use the + button on any show to save it.</p>
+      <ul class="poster-row list-unstyled" id="watchlistRow"></ul>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="brand">
+        <img src="assets/reel.png" alt="" width="32" height="32">
+        <span class="brand-word">Tele<span>Movia</span></span>
+      </div>
+      <p class="mb-0">
+        Show data powered by <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze</a>
+        (licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a>).
+      </p>
+    </div>
+  </footer>
+
+  <!-- Round back-to-top button -->
+  <a href="#top" class="to-top" id="toTop" aria-label="Back to top" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </a>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
