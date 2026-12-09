@@ -289,3 +289,282 @@ button:disabled { opacity: .6; cursor: wait; }
 
 /* The dot for the show on screen stretches into a gold bar */
 .dot[aria-current="true"] { width: 38px; background: var(--gold); }
+
+/* ---------------- Status boxes (loading / no results / errors) ---------------- */
+
+/* The box that shows messages like "Loading...", "No shows matched"
+   or an error with a Retry button. When there's no message,
+   the box hides itself so it doesn't leave an empty gap. */
+.status-box:empty { display: none; }
+.status-box {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; max-width: 720px;
+  background: rgba(29, 11, 14, .9); border: 1px solid #3a1a1c; border-left: 5px solid var(--gold);
+  border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: 1.2rem;
+}
+
+/* Errors get a red stripe on the left instead of gold,
+   so the user can tell right away that something went wrong */
+.status-box.is-error { border-left-color: var(--red); }
+
+/* Pushes the Retry button to the right side of the box */
+.status-box .btn { margin-left: auto; }
+
+/* My loading animation: three gold dots that blink one after the
+   other, like the light bulbs around an old cinema sign */
+.loader { display: inline-flex; gap: 6px; }
+.loader span {
+  width: 12px; height: 12px; border-radius: 50%; background: var(--gold);
+  animation: blink 1s infinite ease-in-out;
+}
+.loader span:nth-child(2) { animation-delay: .15s; }  /* second dot starts a little later */
+.loader span:nth-child(3) { animation-delay: .3s; }   /* third dot starts even later */
+@keyframes blink { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
+
+/* ---------------- Rows (section titles and scroll arrows) ---------------- */
+
+/* Space between each row on the page */
+.row-section { padding-top: 2.6rem; }
+
+/* The top of each row: title on the left, arrows on the right */
+.row-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; margin-bottom: 1.1rem; }
+.row-title { font-size: 1.6rem; font-weight: 700; margin: 0; }
+.row-sub { color: var(--muted); margin: 0; }  /* the smaller line beside the title */
+
+/* margin-left: auto pushes the arrows all the way to the right */
+.row-arrows { margin-left: auto; display: flex; gap: .4rem; }
+
+/* The round < and > buttons that scroll a row left or right */
+.arrow {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 248, 231, .25);
+  background: rgba(255, 248, 231, .08); color: var(--cream); font-size: 1.6rem; line-height: 1;
+}
+.arrow:hover { background: var(--gold); color: #1a0a00; }
+
+/* Grey text for messages like "Your list is empty" */
+.empty-note { color: var(--muted); }
+
+/* The poster, tile and cast rows all scroll sideways like on Netflix
+   or Cinejoy. overflow-x lets them scroll, and scroll-snap makes
+   each card line up neatly when you stop scrolling. */
+.poster-row, .tile-row, .cast-row {
+  display: flex; gap: 1.2rem; margin: 0; padding: .4rem .2rem 1rem;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  scrollbar-width: thin; scrollbar-color: var(--red) transparent;  /* thin red scrollbar */
+}
+
+/* flex: none stops the cards from squishing to fit the screen */
+.poster-row > li, .tile-row > li, .cast-row > li { flex: none; scroll-snap-align: start; }
+
+/* ---------------- "Browse fan favourites" tiles ---------------- */
+
+/* The rounded square buttons with the show initials. Clicking one
+   searches for that show. I based these on Cinejoy's
+   "Browse by Provider" row. */
+.tile { background: none; border: 0; padding: 0; color: var(--muted); width: 104px; text-align: center; }
+
+/* The coloured square. Each tile gets its own colour from the
+   --tile value I set in the HTML. */
+.tile-face {
+  display: grid; place-items: center; width: 100px; height: 100px; margin: 0 auto .5rem;
+  border-radius: 22px; background: linear-gradient(145deg, var(--tile), #120709);
+  border: 2px solid rgba(255, 248, 231, .12);
+  font-family: "Bebas Neue", sans-serif; font-size: 2.4rem; letter-spacing: 1px; color: #fff;
+  transition: transform .2s ease, border-color .2s ease;
+}
+
+/* Tiles lift up a little and get a gold border when you hover over them */
+.tile:hover .tile-face, .tile:focus-visible .tile-face { transform: translateY(-4px); border-color: var(--gold); }
+.tile-label { font-size: .85rem; font-weight: 600; }  /* the show name under the tile */
+
+/* ---------------- Poster cards (search results and My List) ---------------- */
+
+/* clamp() makes the posters grow and shrink with the screen,
+   but never smaller than 150px or bigger than 230px */
+.poster-row > li { width: clamp(150px, 15vw, 230px); }
+
+/* Each poster is a button so it works with the keyboard too.
+   I removed the normal button look so only the poster shows. */
+.poster-card {
+  width: 100%; text-align: left; color: inherit; background: none; border: 0; padding: 0;
+}
+
+/* The poster picture. aspect-ratio 2/3 keeps every poster the
+   same shape, like a real movie poster. */
+.poster-frame {
+  position: relative; aspect-ratio: 2 / 3; border-radius: var(--radius); overflow: hidden;
+  background: #2e1416; border: 3px solid transparent;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+  transition: transform .2s ease, border-color .2s ease;
+}
+
+/* object-fit: cover fills the frame without stretching the picture */
+.poster-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Posters lift up and get a gold border on hover */
+.poster-card:hover .poster-frame, .poster-card:focus-visible .poster-frame {
+  transform: translateY(-5px); border-color: var(--gold);
+}
+
+/* The show you picked keeps a red border so you know which one is selected */
+.poster-card.is-selected .poster-frame { border-color: var(--red); }
+
+/* The gold rating badge in the top-left corner of the poster */
+.rating-badge {
+  position: absolute; top: .5rem; left: .5rem;
+  background: var(--gold); color: #1a0a00; font-weight: 800; font-size: .8rem;
+  padding: .15rem .5rem; border-radius: 6px;
+}
+
+/* Show name, then year, language and genre under the poster.
+   These help the user tell apart shows that have the same name. */
+.poster-title { font-size: 1rem; font-weight: 700; margin: .7rem 0 .2rem; line-height: 1.2; }
+.poster-meta { font-size: .8rem; color: var(--muted); margin: 0; }
+
+/* ---------------- Binge planner ---------------- */
+
+/* The dark rounded boxes that hold the planner and the episode list */
+.panel {
+  background: var(--bg-2); border: 1px solid #3a1a1c; border-radius: 22px;
+  padding: 1.6rem; margin-top: 2.6rem;
+}
+.panel .row-title { margin-bottom: 1rem; }
+
+/* Puts the Season dropdown and the Hours box side by side */
+.planner-form { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 1rem; }
+.form-label { font-weight: 600; }
+.form-text { color: var(--muted); }
+
+/* The four result boxes: Episodes, Total runtime, Days to finish
+   and Finish by. They sit in a row of 4 on a laptop. */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.5rem 0 .5rem; }
+.stat {
+  background: linear-gradient(160deg, var(--red-dark), var(--velvet));
+  border-radius: var(--radius); padding: 1rem 1.1rem; border-bottom: 4px solid var(--gold);
+}
+.stat dt { font-weight: 500; font-size: .8rem; color: var(--gold-soft); text-transform: uppercase; letter-spacing: 1px; }
+.stat dd { margin: 0; font-family: "Bebas Neue", sans-serif; font-size: 2.1rem; letter-spacing: 1px; }
+
+/* The small note that shows up when some episodes have no runtime */
+.small-note { color: var(--muted); font-size: .85rem; min-height: 1.2em; }
+
+/* ---------------- Canvas chart ---------------- */
+
+/* The chart sits on an off-white background like a movie screen,
+   so the red and gold bars stand out */
+.chart-figure { margin: 1.2rem 0 0; }
+.chart-caption { font-weight: 700; margin-bottom: .5rem; }
+.chart-wrap { width: 100%; height: 280px; background: var(--cream); border-radius: var(--radius); padding: .5rem; }
+.chart-wrap canvas { width: 100%; height: 100%; display: block; }
+
+/* The text version of the chart underneath it (Season 1: 10 episodes...)
+   so screen readers and anyone who prefers numbers can read it too */
+.chart-text {
+  display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .8rem 0 0; padding: 0;
+  list-style: none; font-size: .9rem; color: var(--muted);
+}
+
+/* ---------------- Episode list ---------------- */
+
+/* The list scrolls inside its own box after 520px,
+   so long shows don't make the page super long */
+.episode-list { max-height: 520px; overflow-y: auto; margin: 0; padding-right: .3rem; }
+
+/* Each episode is laid out in 3 columns: the code (S01E01),
+   the episode name, then the air date and runtime */
+.episode {
+  display: grid; grid-template-columns: 90px 1fr auto; gap: .2rem 1rem;
+  padding: .8rem .4rem; border-bottom: 1px solid #3a1a1c;
+}
+.episode-code { font-family: "Silkscreen", monospace; color: var(--gold); font-size: .85rem; }
+.episode-name { font-weight: 600; }
+.episode-info { color: var(--muted); font-size: .85rem; text-align: right; white-space: nowrap; }
+.episode-summary { grid-column: 2 / 4; color: var(--muted); font-size: .88rem; margin: 0; }
+
+/* ---------------- Cast row ---------------- */
+
+/* Round actor photos with a red border, with their name and character under them */
+.cast-row > li { width: 130px; text-align: center; }
+.cast-row img {
+  width: 120px; height: 120px; object-fit: cover; border-radius: 50%;
+  border: 3px solid var(--red); background: #2e1416;
+}
+.cast-name { font-weight: 700; margin: .5rem 0 0; font-size: .95rem; }
+.cast-role { color: var(--muted); font-size: .82rem; margin: 0; }
+
+/* ---------------- Footer and back-to-top button ---------------- */
+
+/* Velvet red footer with a gold line on top. This is where
+   I credit TVmaze for the data. */
+.site-footer {
+  margin-top: 4rem; padding: 2rem 0;
+  background: var(--velvet); border-top: 4px solid var(--gold); color: var(--muted);
+}
+.footer-inner { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; }
+
+/* The round button in the bottom right corner that takes you back to
+   the top. My JavaScript only shows it after you scroll down a bit. */
+.to-top {
+  position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 900;
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: rgba(29, 11, 14, .85); border: 2px solid var(--gold); color: var(--cream);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .45);
+}
+.to-top:hover { background: var(--gold); color: #1a0a00; }
+.to-top svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------- Smaller screens (tablets and phones) ---------------- */
+
+/* Tablets: the menu links get a bit tighter, and the 4 planner
+   boxes go into 2 rows of 2 */
+@media (max-width: 991.98px) {
+  .nav-item { padding: .6rem .9rem; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Phones */
+@media (max-width: 767.98px) {
+  /* Smaller logo and header */
+  .site-header { flex-wrap: wrap; padding: .8rem 1rem; }
+  .brand-word { font-size: 1.15rem; }
+  .brand img { width: 36px; height: 36px; }
+
+  /* The menu only shows icons on phones so it fits. The words are
+     still there for screen readers, just hidden from view. */
+  .nav-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .nav-item { padding: .55rem .7rem; }
+
+  /* The banner gets shorter, and the dark shadow comes from the
+     bottom instead of the left, since the text goes across the whole screen */
+  .hero { min-height: 0; padding: 140px 0 80px; }
+  .hero::after {
+    background: linear-gradient(0deg, var(--bg) 5%, rgba(18, 7, 9, .7) 60%, rgba(18, 7, 9, .45) 100%);
+  }
+  .hero-summary { font-size: 1rem; }
+  .hero-dots { bottom: 28px; }
+
+  /* Planner boxes stack on top of each other, and the chart gets shorter */
+  .planner-form { grid-template-columns: 1fr; }
+  .chart-wrap { height: 220px; }
+
+  /* Episodes go from 3 columns to 2 so the text isn't squished */
+  .episode { grid-template-columns: 70px 1fr; }
+  .episode-info { grid-column: 2; text-align: left; }
+  .episode-summary { grid-column: 1 / 3; }
+}
+
+/* Very small phones: hide the "TeleMovia" text and just show the
+   reel icon so the menu has enough space */
+@media (max-width: 420px) {
+  .brand-word { display: none; }
+}
+
+/* If someone has turned off animations in their device settings
+   (some people get dizzy from motion), I turn off the smooth
+   scrolling and the blinking loading dots */
+@media (prefers-reduced-motion: reduce) {
+  html, .poster-row, .tile-row, .cast-row { scroll-behavior: auto; }
+  .loader span { animation: none; opacity: 1; }
+}
