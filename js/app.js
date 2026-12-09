@@ -202,3 +202,294 @@ function makePosterCard(show) {
   li.append(card);
   return li;
 }
+
+/* =========================================================
+   API REQUEST 1: SEARCHING FOR A SHOW
+   ========================================================= */
+async function searchShows(query) {
+  query = query.trim();  // removes extra spaces at the start and end
+  document.getElementById("results-section").scrollIntoView();
+
+  // If the search box is empty, I don't send a request. I just tell the user.
+  if (!query) {
+    setStatus(searchStatus, "info", "Type a show title first, for example “Friends”.");
+    return;
+  }
+
+  state.lastSearch = query;
+
+  // If an older search is still loading, cancel it,
+  // so old results can't show up after the new ones
+  if (state.searchController) state.searchController.abort();
+  state.searchController = new AbortController();
+
+  // Builds the link, e.g. https://api.tvmaze.com/search/shows?q=friends
+  // URLSearchParams handles spaces and symbols in the search for me
+  const url = new URL(`${API_ROOT}/search/shows`);
+  url.search = new URLSearchParams({ q: query }).toString();
+
+  // Loading state: disable the Search buttons, clear the old results,
+  // and show the blinking loading dots
+  const buttons = document.querySelectorAll(".js-search-button");
+  buttons.forEach(button => { button.disabled = true; });
+  resultsRow.replaceChildren();
+  resultsSummary.textContent = `Searching for “${query}”...`;
+  setStatus(searchStatus, "loading", "Loading shows from TVmaze...");
+
+  try {
+    const results = await fetchJSON(url, state.searchController.signal);
+
+    // No results: tell the user and give them a tip
+    if (!Array.isArray(results) || results.length === 0) {
+      resultsSummary.textContent = "0 shows found.";
+      setStatus(searchStatus, "info", `No shows matched “${query}”. Check the spelling or try a shorter title.`);
+      return;
+    }
+
+    // TVmaze sends back a list of { score, show }. I only need the show part.
+    const shows = results.map(item => item.show);
+    shows.forEach(show => resultsRow.append(makePosterCard(show)));
+    resultsRow.scrollLeft = 0;  // starts the row back at the first poster
+    resultsSummary.textContent = `${shows.length} show${shows.length === 1 ? "" : "s"} for “${query}”. Select one to plan it.`;
+    setStatus(searchStatus, "info", "");  // clears the loading message
+  } catch (error) {
+    // AbortError means I cancelled this search on purpose, so there's nothing to show
+    if (error.name === "AbortError") return;
+
+    // Real error: show a friendly message and a Retry button that searches again.
+    // A TypeError here means the request didn't go through at all (no internet).
+    resultsSummary.textContent = "The search did not finish.";
+    const message = error instanceof TypeError
+      ? "Could not reach TVmaze. Check your internet connection."
+      : error.message;
+    setStatus(searchStatus, "error", message, () => searchShows(state.lastSearch));
+  } finally {
+    // This runs whether the search worked or not, so the buttons always come back
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+/* =========================================================
+   API REQUEST 2: LOADING THE SHOW THE USER PICKED
+   (with its episodes, cast and pictures)
+   ========================================================= */
+
+// Picks the best picture for the banner. First it looks for a wide "background"
+// picture from TVmaze. If there isn't one, it uses the poster instead
+// (my CSS blurs it so it still looks good stretched out).
+function pickBackdrop(images, show) {
+  const list = Array.isArray(images) ? images : [];
+  const wide = list.find(img => img.type === "background" && img.main)
+    || list.find(img => img.type === "background")
+    || list.find(img => img.type === "banner");
+  if (wide && wide.resolutions && wide.resolutions.original) {
+    return { url: wide.resolutions.original.url, isPoster: false };
+  }
+  const poster = show.image && (show.image.original || show.image.medium);
+  return poster ? { url: poster, isPoster: true } : null;
+}
+
+async function selectShow(id) {
+  state.selectedId = id;
+
+  // Gives the picked poster a red border (and removes it from the others)
+  document.querySelectorAll(".poster-card").forEach(card => {
+    card.classList.toggle("is-selected", Number(card.dataset.id) === id);
+  });
+
+  // If another show is still loading, cancel it so its data
+  // can't show up on top of the show the user just picked
+  if (state.detailsController) state.detailsController.abort();
+  state.detailsController = new AbortController();
+  const signal = state.detailsController.signal;
+
+  // Builds the link for the show. "embed[]" lets me get the episodes and cast
+  // in the same request instead of making 2 extra calls.
+  // e.g. https://api.tvmaze.com/shows/431?embed[]=episodes&embed[]=cast
+  const showUrl = new URL(`${API_ROOT}/shows/${id}`);
+  showUrl.search = new URLSearchParams([["embed[]", "episodes"], ["embed[]", "cast"]]).toString();
+  const imagesUrl = `${API_ROOT}/shows/${id}/images`;
+
+  // Go back up to the banner and show the loading message there
+  window.scrollTo({ top: 0 });
+  setStatus(heroStatus, "loading", "Loading seasons, episodes and cast...");
+
+  try {
+    // Promise.all sends both requests at the same time, which is faster than one after the other.
+    // The pictures are just extra, so if that request fails I don't want the whole thing
+    // to fail. I catch the error and use an empty list, then the poster gets used instead.
+    const [show, images] = await Promise.all([
+      fetchJSON(showUrl, signal),
+      fetchJSON(imagesUrl, signal).catch(error => {
+        if (error.name === "AbortError") throw error;
+        return [];
+      })
+    ]);
+
+    // Double check: only use this data if it's for the show the user still has picked
+    if (show.id !== state.selectedId) return;
+
+    // Save everything in my state object
+    state.show = show;
+    state.backdrop = pickBackdrop(images, show);
+    state.episodes = (show._embedded && show._embedded.episodes) || [];
+    state.cast = (show._embedded && show._embedded.cast) || [];
+    state.season = "all";
+    state.heroIndex = 0;
+
+    setStatus(heroStatus, "info", "");  // clears the loading message
+
+    // I show the planner section BEFORE drawing the chart. If it's still hidden,
+    // the canvas has no size and the chart comes out blank.
+    detailsSection.hidden = false;
+    plannerNavLink.hidden = false;
+
+    // Update every part of the page with the new show
+    renderHero();
+    buildSeasonOptions();
+    updatePlanner();
+    renderCast();
+
+    // Moves keyboard focus to the show title, so keyboard and
+    // screen reader users know the new show has loaded
+    heroTitle.focus();
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    const message = error instanceof TypeError
+      ? "Could not load this show. Check your connection."
+      : error.message;
+    setStatus(heroStatus, "error", message, () => selectShow(id));
+  }
+}
+
+/* =========================================================
+   THE BANNER (HERO) AND ITS DOTS
+   The banner shows the show the user picked first, then any shows saved
+   in My List. Each one gets a dot. Switching between them doesn't need
+   a new API request, because I already saved their info in My List.
+   ========================================================= */
+
+// Takes the full show info from TVmaze and keeps only what the banner and My List need
+function toSlide(show, backdrop) {
+  return {
+    id: show.id,
+    name: show.name,
+    premiered: show.premiered,
+    language: show.language,
+    genres: show.genres || [],
+    rating: show.rating,
+    image: show.image,
+    url: show.url,
+    summary: toPlainText(show.summary),
+    backdrop: backdrop
+  };
+}
+
+// Makes the list of shows for the banner: the picked show first,
+// then the My List shows (skipping the picked one so it isn't there twice)
+function getHeroSlides() {
+  const slides = [];
+  if (state.show) slides.push(toSlide(state.show, state.backdrop));
+  watchlist.forEach(item => {
+    if (item.id !== state.selectedId) slides.push(item);
+  });
+  return slides;
+}
+
+// Draws the banner for whichever show is on right now
+function renderHero() {
+  const slides = getHeroSlides();
+  heroDots.replaceChildren();
+
+  // If no show is picked and My List is empty, show the welcome
+  // message and the big search bar instead
+  if (slides.length === 0) {
+    heroWelcome.hidden = false;
+    heroShow.hidden = true;
+    heroBg.classList.remove("has-image", "is-poster");
+    return;
+  }
+
+  if (state.heroIndex >= slides.length) state.heroIndex = 0;
+  const slide = slides[state.heroIndex];
+  const isSelected = slide.id === state.selectedId;
+
+  heroWelcome.hidden = true;
+  heroShow.hidden = false;
+
+  // Background picture. I pass the link to my CSS through the --hero-img variable.
+  if (slide.backdrop) {
+    heroBg.style.setProperty("--hero-img", `url("${slide.backdrop.url}")`);
+    heroBg.classList.add("has-image");
+    heroBg.classList.toggle("is-poster", slide.backdrop.isPoster);
+  } else {
+    heroBg.classList.remove("has-image", "is-poster");
+  }
+
+  // The small gold label changes depending on where the show came from
+  document.getElementById("heroKicker").textContent = isSelected ? "Now planning" : "From My List";
+  heroTitle.textContent = slide.name;
+
+  // The line under the title: year · genres · rating · language
+  const meta = document.getElementById("heroMeta");
+  meta.replaceChildren();
+  const parts = [yearOf(slide.premiered), slide.genres.length ? slide.genres.join(", ") : "Genre not listed"];
+  if (slide.rating && typeof slide.rating.average === "number") parts.push(`★ ${slide.rating.average}`);
+  parts.push(slide.language || "Language not listed");
+  parts.forEach(text => {
+    const span = document.createElement("span");
+    span.textContent = text;
+    if (text.startsWith("★")) span.className = "rating";  // makes the rating gold
+    meta.append(span);
+  });
+
+  // The description, cut short so it doesn't take over the banner
+  document.getElementById("heroSummary").textContent =
+    shorten(slide.summary || "TVmaze does not have a description for this show yet.", 260);
+
+  // The main button says "View plan" if this show is already loaded, or "Plan binge" if not
+  document.getElementById("heroPlanText").textContent = isSelected ? "View plan" : "Plan binge";
+  heroPlan.dataset.id = slide.id;
+
+  // The + button turns gold if this show is already saved, and its label
+  // changes so screen readers know whether it will add or remove
+  const saved = isSaved(slide.id);
+  heroAdd.setAttribute("aria-pressed", String(saved));
+  heroAdd.setAttribute("aria-label", saved ? `Remove ${slide.name} from My List` : `Add ${slide.name} to My List`);
+
+  // The info button opens the show's page on TVmaze
+  document.getElementById("heroInfo").href = slide.url || "https://www.tvmaze.com";
+
+  // One dot per show, but only if there's more than one show to switch between
+  if (slides.length > 1) {
+    slides.forEach((s, index) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "dot";
+      dot.setAttribute("aria-label", `Feature ${s.name}`);
+      if (index === state.heroIndex) dot.setAttribute("aria-current", "true");
+      dot.addEventListener("click", () => {
+        state.heroIndex = index;
+        renderHero();
+      });
+      heroDots.append(dot);
+    });
+  }
+}
+
+// "Plan binge" / "View plan" button: if the show is already loaded, scroll down
+// to the planner. If it's a My List show, load it first (API request 2).
+heroPlan.addEventListener("click", () => {
+  const id = Number(heroPlan.dataset.id);
+  if (id === state.selectedId) {
+    detailsSection.scrollIntoView();
+  } else {
+    selectShow(id);
+  }
+});
+
+// The + button adds the show on the banner to My List, or removes it if it's already there
+heroAdd.addEventListener("click", () => {
+  const slide = getHeroSlides()[state.heroIndex];
+  if (slide) toggleWatchlist(slide);
+});
