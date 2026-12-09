@@ -1,0 +1,291 @@
+/* =========================================================
+   TeleMovia - Styles
+   I based the layout on streaming sites like Cinejoy: a big banner
+   at the top, a floating "glass" menu, and rows of posters you can
+   scroll sideways. For the colours I went with a cinema feel:
+   red like theatre curtains, gold like the lights on a movie sign,
+   and off-white like a movie screen.
+   ========================================================= */
+
+/* My colour palette. I saved them as variables so I can reuse
+   the same colours everywhere and only change them in one place. */
+:root {
+  --red: #d62828;          /* the red from my logo */
+  --red-dark: #9b111e;     /* darker red for hover effects */
+  --velvet: #4a0a12;       /* deep curtain red, used in the footer */
+  --gold: #ffc93c;         /* gold accent for buttons and highlights */
+  --gold-soft: #ffe39a;    /* lighter gold for hover effects */
+  --cream: #fff8e7;        /* off-white for the main text */
+  --bg: #120709;           /* very dark background, like a dark theatre */
+  --bg-2: #1d0b0e;         /* slightly lighter dark, for panels */
+  --card: #26100f;         /* card background */
+  --muted: #d9c3bf;        /* softer text for less important details */
+  --radius: 16px;          /* how round I want the corners */
+  --glass: rgba(74, 10, 18, .55); /* see-through red for the glass menu */
+}
+
+/* Basic page setup */
+* { box-sizing: border-box; }   /* padding doesn't make boxes bigger than I set them */
+html {
+  scroll-behavior: smooth;      /* menu links glide down the page instead of jumping */
+  scroll-padding-top: 100px;    /* stops section titles hiding under the fixed menu */
+}
+body {
+  margin: 0; background: var(--bg); color: var(--cream);
+  font-family: "Inter", system-ui, sans-serif;
+}
+a { color: var(--gold); }
+a:hover { color: var(--gold-soft); }
+
+/* Anything with the "hidden" attribute stays hidden, even if
+   another style tries to show it. JavaScript uses this to show
+   and hide sections. */
+[hidden] { display: none !important; }
+
+/* Gives every section the same space on the left and right,
+   so everything lines up with the banner text */
+.wrap { padding-inline: clamp(1rem, 5vw, 5rem); }
+
+/* A gold outline shows which item is selected when someone
+   uses the Tab key instead of a mouse */
+:focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 3px; }
+
+/* "Skip to main content" link. It stays off screen until a keyboard
+   user presses Tab, then it pops up so they can skip the menu. */
+.skip-link {
+  position: absolute; left: 1rem; top: -60px; z-index: 2000;
+  background: var(--gold); color: #000; padding: .6rem 1rem; border-radius: 8px;
+  font-weight: 700; text-decoration: none;
+}
+.skip-link:focus { top: 1rem; }
+
+/* ---------------- Header (logo + menu) ---------------- */
+
+/* The header stays stuck to the top of the screen while you scroll.
+   Logo on the left, menu on the right. */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1.4rem clamp(1rem, 4vw, 3.5rem);
+  transition: background .3s ease, padding .3s ease;
+}
+
+/* The header starts see-through over the banner. Once you scroll down,
+   my JavaScript adds the "scrolled" class, which gives it a dark
+   background so the logo doesn't sit on top of other content. */
+.site-header.scrolled {
+  background: linear-gradient(rgba(18, 7, 9, .98), rgba(18, 7, 9, .92));
+  padding-block: .7rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
+}
+
+/* Logo: my reel icon next to the "TeleMovia" name */
+.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; }
+.brand img { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
+
+/* I used the Silkscreen pixel font so the name matches the font in my logo */
+.brand-word {
+  font-family: "Silkscreen", monospace; font-size: 1.45rem; font-weight: 700;
+  color: var(--cream); letter-spacing: 1px; text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+}
+.brand-word span { color: var(--red); }   /* makes "Movia" red */
+
+/* The menu is a rounded "pill" with a frosted glass look.
+   backdrop-filter blurs whatever is behind it. */
+.nav-pill {
+  display: flex; align-items: center; gap: .2rem;
+  background: var(--glass);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 248, 231, .15);
+  border-radius: 999px; padding: .45rem;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}
+
+/* Each menu link (Home, Shows, Planner, My List) */
+.nav-item {
+  display: flex; align-items: center; gap: .45rem;
+  padding: .6rem 1.3rem; border-radius: 999px;
+  color: rgba(255, 248, 231, .78); text-decoration: none; font-weight: 600;
+  transition: background .2s ease, color .2s ease;
+}
+.nav-item:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+
+/* The page you're on gets a white pill with red text, like on Cinejoy */
+.nav-item.is-active { background: #fff; color: var(--red-dark); }
+
+/* Sizing for the little icons in the menu */
+.nav-item svg, .nav-icon svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* The gold number bubble that shows how many shows are in My List */
+.nav-count {
+  background: var(--gold); color: #1a0a00; border-radius: 999px;
+  font-size: .72rem; font-weight: 800; padding: .05rem .45rem;
+}
+
+/* Thin line that separates the links from the search button */
+.nav-divider { width: 1px; height: 26px; background: rgba(255, 248, 231, .25); margin: 0 .4rem; }
+
+/* The round search (magnifying glass) button */
+.nav-icon {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+  background: transparent; border: 0; color: rgba(255, 248, 231, .85);
+}
+.nav-icon:hover, .nav-icon[aria-expanded="true"] { background: #fff; color: var(--red-dark); }
+
+/* The search box that drops down under the menu when you
+   click the magnifying glass */
+.search-panel {
+  position: absolute; top: calc(100% - .4rem); right: clamp(1rem, 4vw, 3.5rem);
+  width: min(440px, calc(100vw - 2rem));
+  background: rgba(29, 11, 14, .92); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 248, 231, .15); border-radius: 20px; padding: 1.1rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+}
+
+/* Puts the search input and the Search button side by side */
+.search-row { display: flex; gap: .5rem; }
+
+/* Rounded white search bar that gets a gold border when you click in it */
+.search-form .form-control {
+  border-radius: 999px; border: 2px solid transparent; padding: .65rem 1.1rem; background: #fff;
+}
+.search-form .form-control:focus { border-color: var(--gold); box-shadow: none; }
+
+/* ---------------- Buttons ---------------- */
+
+/* My gold button style (Search and Retry) */
+.btn-gold {
+  background: var(--gold); color: #1a0a00; font-weight: 700; border: 0;
+  border-radius: 999px; padding-inline: 1.3rem; white-space: nowrap;
+}
+.btn-gold:hover, .btn-gold:focus { background: var(--gold-soft); color: #1a0a00; }
+
+/* While a search is loading the button fades out a bit, so the user
+   can see it's busy and doesn't click it again */
+button:disabled { opacity: .6; cursor: wait; }
+
+/* ---------------- Hero (the big banner at the top) ---------------- */
+
+/* The banner takes up most of the screen, just like on streaming sites */
+.hero {
+  position: relative; overflow: hidden;
+  min-height: min(90vh, 780px);
+  display: flex; align-items: center;
+  padding: 130px 0 110px;
+}
+
+/* The banner background. Before any show is picked, it's a red
+   theatre curtain (made with repeating stripes) with a gold
+   spotlight shining from the top. */
+.hero-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse at 70% 0%, rgba(255, 201, 60, .35), transparent 55%),
+    repeating-linear-gradient(90deg, #5c0b16 0 26px, #7a0f1d 26px 44px, #4a0a12 44px 70px);
+  transition: opacity .4s ease;
+}
+
+/* Once a show is picked, JavaScript swaps the curtain
+   for a picture of the show */
+.hero-bg.has-image {
+  background: var(--hero-img) center 20% / cover no-repeat;
+}
+
+/* Some shows don't have a wide picture on TVmaze, so I use the
+   poster instead and blur it so it still looks good stretched out */
+.hero-bg.is-poster { filter: blur(18px) brightness(.85); transform: scale(1.15); }
+
+/* A dark shadow on the left side and the bottom of the banner,
+   so the white text is always easy to read on top of the picture */
+.hero::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(18, 7, 9, .92) 0%, rgba(18, 7, 9, .6) 40%, rgba(18, 7, 9, 0) 75%),
+    linear-gradient(0deg, var(--bg) 0%, rgba(18, 7, 9, 0) 30%);
+}
+
+/* Keeps the banner text above the picture and shadow,
+   and stops the lines from getting too long to read */
+.hero-content { position: relative; z-index: 2; width: 100%; }
+.hero-content > div { max-width: 720px; }
+
+/* The small gold label above the title, like "NOW PLANNING" */
+.kicker {
+  font-family: "Silkscreen", monospace; text-transform: uppercase; letter-spacing: 2px;
+  color: var(--gold); font-size: .9rem; margin-bottom: .5rem;
+}
+
+/* The big show title. Bebas Neue is a tall font that looks like movie posters. */
+.hero-title {
+  font-family: "Bebas Neue", sans-serif; font-size: clamp(3rem, 8vw, 6.2rem);
+  line-height: .92; letter-spacing: 2px; margin-bottom: 1rem;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, .5);
+}
+.hero-title span { color: var(--gold); }   /* makes "binge" gold on the welcome screen */
+.hero-title:focus { outline: none; }
+
+/* The line under the title: year, genre, rating and language */
+.hero-meta {
+  display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center;
+  font-weight: 600; font-size: 1.1rem; margin-bottom: 1rem;
+}
+.hero-meta .rating { color: var(--gold); }
+
+/* The show description */
+.hero-summary { font-size: 1.15rem; line-height: 1.6; color: #f4e7e2; margin-bottom: 1.8rem; }
+
+/* The bigger search bar on the welcome screen */
+.hero-search { max-width: 560px; }
+.hero-search .form-control { padding: .9rem 1.3rem; font-size: 1.05rem; }
+
+/* The banner buttons. I copied the Cinejoy layout here: one big white
+   "Plan binge" button (like their Play button), then a group with
+   the + (add to My List) and info buttons. */
+.hero-actions { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.btn-play {
+  display: inline-flex; align-items: center; gap: .6rem;
+  background: #fff; color: #1a0a00; border: 0; border-radius: 999px;
+  padding: .95rem 2rem; font-size: 1.15rem; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+.btn-play svg { width: 22px; height: 22px; fill: var(--red); }  /* red play arrow */
+.btn-play:hover { background: var(--gold); }
+
+/* The see-through pill that holds the + and info buttons */
+.action-group {
+  display: flex; align-items: center;
+  background: rgba(255, 248, 231, .14); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 248, 231, .25); border-radius: 999px; padding: .3rem;
+}
+.action-btn {
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  background: transparent; border: 0; color: #fff;
+}
+.action-btn:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+.action-btn svg {
+  width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+}
+
+/* The + button turns gold once the show is saved in My List */
+.action-btn[aria-pressed="true"] { background: var(--gold); color: #1a0a00; }
+
+/* Thin line between the + and info buttons */
+.action-divider { width: 1px; height: 28px; background: rgba(255, 248, 231, .3); }
+
+/* The little dots in the bottom right of the banner. Each dot is a
+   show (the one you picked plus the ones in My List). Click a dot
+   to switch the banner to that show. */
+.hero-dots {
+  position: absolute; right: clamp(1rem, 5vw, 5rem); bottom: 60px; z-index: 2;
+  display: flex; gap: .45rem; align-items: center;
+}
+.dot {
+  width: 10px; height: 10px; border-radius: 999px; border: 0; padding: 0;
+  background: rgba(255, 248, 231, .55); transition: width .3s ease, background .3s ease;
+}
+
+/* The dot for the show on screen stretches into a gold bar */
+.dot[aria-current="true"] { width: 38px; background: var(--gold); }
